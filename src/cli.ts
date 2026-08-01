@@ -6,7 +6,7 @@ type Args = {
   command: string;
   repositoryPath?: string;
   baseRef?: string;
-  format?: "markdown" | "json";
+  format?: string;
   validations: string[];
 };
 
@@ -15,11 +15,11 @@ function parseArgs(argv: string[]): Args {
   for (let index = 1; index < argv.length; index++) {
     const token = argv[index];
     if (token === "--repo") {
-      args.repositoryPath = argv[++index]?.split(" ")[0];
+      args.repositoryPath = argv[++index];
     } else if (token === "--base-ref") {
       args.baseRef = argv[++index];
     } else if (token === "--format") {
-      args.format = argv[++index] as Args["format"];
+      args.format = argv[++index];
     } else if (token === "--validate") {
       args.validations.push(argv[++index]);
     }
@@ -34,12 +34,17 @@ async function main() {
     process.exitCode = 1;
     return;
   }
+  if (args.format && args.format !== "markdown") {
+    console.error("Only --format markdown is currently supported.");
+    process.exitCode = 1;
+    return;
+  }
 
   const report = await reviewRepository({
     repositoryPath: args.repositoryPath,
     baseRef: args.baseRef,
     validationCommands: args.validations,
-    format: args.format,
+    format: "markdown",
   });
   writeFileSync("review-report.md", report, "utf8");
   console.log("Review report written to review-report.md");
